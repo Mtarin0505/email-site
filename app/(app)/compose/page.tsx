@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { ComposeForm, type Quoted } from "@/components/compose/compose-form";
+import {
+  ComposeForm,
+  type ComposeOriginal,
+} from "@/components/compose/compose-form";
+import { fileAttachments, resolveCidImages } from "@/lib/attachments";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/auth";
 import { getEmail, listSenderAddresses } from "@/lib/data";
 import { formatAddress, formatFullTime } from "@/lib/format";
 import { getSignature } from "@/lib/signature";
 import { renderSignatureHtml } from "@/lib/signature-html";
+import type { Mailbox } from "@/lib/types";
 
 export const metadata: Metadata = { title: "New message" };
 
@@ -25,41 +30,74 @@ export default async function ComposePage({ searchParams }: PageProps<"/compose"
   ]);
 
   let initial = { to: "", subject: "" };
-  let quoted: Quoted | null = null;
   let mode: "new" | "reply" | "forward" = "new";
+  let original: ComposeOriginal | undefined;
 
-  if (source && replyId) {
-    mode = "reply";
-    const replyTarget = source.replyTo[0] ?? source.from;
-    initial = {
-      to: replyTarget.email,
-      subject: source.subject.startsWith("Re:") ? source.subject : `Re: ${source.subject}`,
-    };
-    quoted = {
-      style: "reply",
-      intro: `On ${formatFullTime(source.createdAt)}, ${formatAddress(source.from)} wrote:`,
+  if (source) {
+    const mailbox: Mailbox = source.direction === "inbound" ? "inbox" : "sent";
+    const date = formatFullTime(source.createdAt);
+    const preview = {
+      mailbox,
+      emailId: source.id,
       text: source.text,
+      // Preview only; the server re-reads the original when sending.
+      html: source.html
+        ? resolveCidImages(source.html, source.attachments, mailbox, source.id)
+        : undefined,
     };
-  } else if (source && forwardId) {
-    mode = "forward";
-    initial = {
-      to: "",
-      subject: source.subject.startsWith("Fwd:") ? source.subject : `Fwd: ${source.subject}`,
-    };
-    quoted = {
-      style: "forward",
-      intro: `---------- Forwarded message ----------\nFrom: ${formatAddress(source.from)}\nDate: ${formatFullTime(source.createdAt)}\nSubject: ${source.subject}\nTo: ${source.to.map(formatAddress).join(", ")}`,
-      text: source.text,
-    };
+
+    if (replyId) {
+      mode = "reply";
+      // Replying to your own sent message goes back to its recipients.
+      const to =
+        source.direction === "outbound"
+          ? source.to.map((a) => a.email).join(", ")
+          : (source.replyTo[0] ?? source.from).email;
+      initial = {
+        to,
+        subject: /^re:/i.test(source.subject) ? source.subject : `Re: ${source.subject}`,
+      };
+      original = {
+        ...preview,
+        mode: "reply",
+        header: [`On ${date}, ${formatAddress(source.from)} wrote:`],
+        attachments: [],
+      };
+    } else {
+      mode = "forward";
+      initial = {
+        to: "",
+        subject: /^fwd?:/i.test(source.subject) ? source.subject : `Fwd: ${source.subject}`,
+      };
+      original = {
+        ...preview,
+        mode: "forward",
+        header: [
+          "---------- Forwarded message ----------",
+          `From: ${formatAddress(source.from)}`,
+          `Date: ${date}`,
+          `Subject: ${source.subject}`,
+          `To: ${source.to.map(formatAddress).join(", ")}`,
+        ],
+        // Forwarding keeps the original files (removable in the form).
+        attachments: fileAttachments(source.attachments, Boolean(source.html?.trim())),
+      };
+    }
   }
+
+  // Discard returns to the message being answered, not always the inbox.
+  const backHref = source
+    ? `/${source.direction === "inbound" ? "inbox" : "sent"}/${encodeURIComponent(source.id)}`
+    : "/inbox";
 
   return (
     <ComposeForm
       senders={senders}
       initial={initial}
-      quoted={quoted}
-      signatureHtml={signature ? renderSignatureHtml(signature) : null}
       mode={mode}
+      backHref={backHref}
+      original={original}
+      signatureHtml={signature ? renderSignatureHtml(signature) : null}
     />
   );
 }

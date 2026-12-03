@@ -1,5 +1,7 @@
 import { MagnifyingGlassIcon, TrayIcon, XIcon } from "@phosphor-icons/react/ssr";
+import { AttachmentFlagsProvider } from "@/components/mail/attachment-flags";
 import { MailRow } from "@/components/mail/mail-row";
+import { PullToRefresh } from "@/components/mail/pull-to-refresh";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -65,7 +67,7 @@ export function MailList({
         </div>
 
         <form action={`/${mailbox}`} method="get" role="search">
-          <InputGroup className="h-10 bg-background lg:h-9">
+          <InputGroup className="h-11 bg-background lg:h-9">
             <InputGroupAddon>
               <MagnifyingGlassIcon aria-hidden="true" />
             </InputGroupAddon>
@@ -83,6 +85,7 @@ export function MailList({
                 <Button
                   variant="ghost"
                   size="icon-xs"
+                  className="size-9 lg:size-6"
                   render={<Link href={`/${mailbox}`} />}
                   nativeButton={false}
                   aria-label="Clear search"
@@ -95,8 +98,9 @@ export function MailList({
         </form>
       </header>
 
+      <PullToRefresh label={`${heading} messages`} scrollKey={`${mailbox}?${query ?? ""}`}>
       {emails.length === 0 ? (
-        <div className="scroll-owner flex p-6">
+        <div className="flex p-6">
           <Empty className="border-0">
             <EmptyHeader>
               <EmptyMedia variant="icon">
@@ -117,7 +121,10 @@ export function MailList({
           </Empty>
         </div>
       ) : (
-        <ul className="scroll-owner" aria-label={`${heading} messages`}>
+        <AttachmentFlagsProvider
+          unknownIds={emails.filter((e) => e.hasAttachments === null).map((e) => e.id)}
+        >
+        <ul aria-label={`${heading} messages`}>
           {emails.map((email, index) => (
             <MailRow
               key={email.id}
@@ -130,7 +137,9 @@ export function MailList({
             />
           ))}
         </ul>
+        </AttachmentFlagsProvider>
       )}
+      </PullToRefresh>
     </div>
   );
 }

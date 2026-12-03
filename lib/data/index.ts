@@ -1,5 +1,11 @@
 import "server-only";
-import type { Domain, Email, EmailSummary, Mailbox } from "@/lib/types";
+import type {
+  AttachmentFile,
+  Domain,
+  Email,
+  EmailSummary,
+  Mailbox,
+} from "@/lib/types";
 import { MOCK_DOMAINS, MOCK_EMAILS } from "./mock";
 import { resendAdapter } from "./resend";
 
@@ -58,6 +64,29 @@ const mockAdapter = {
     return email.direction === direction ? email : null;
   },
 
+  async getAttachment(
+    mailbox: Mailbox,
+    emailId: string,
+    attachmentId: string,
+  ): Promise<AttachmentFile | null> {
+    // Sample attachments are metadata only; there are no bytes to serve.
+    void mailbox;
+    void emailId;
+    void attachmentId;
+    return null;
+  },
+
+  async sentAttachmentFlags(ids: string[]): Promise<Record<string, boolean>> {
+    return Object.fromEntries(
+      MOCK_EMAILS.filter((e) => ids.includes(e.id)).map((e) => [e.id, Boolean(e.hasAttachments)]),
+    );
+  },
+
+  noteSentAttachments(id: string, hasAttachments: boolean): void {
+    void id;
+    void hasAttachments;
+  },
+
   async countUnread(): Promise<number> {
     return MOCK_EMAILS.filter((e) => e.direction === "inbound" && e.unread)
       .length;
@@ -95,6 +124,25 @@ export function listEmails(mailbox: Mailbox, query?: string) {
 
 export function getEmail(id: string, mailbox?: Mailbox) {
   return adapter().getEmail(id, mailbox);
+}
+
+/** Resolves a short-lived download URL for one attachment, or null. */
+export function getAttachment(
+  mailbox: Mailbox,
+  emailId: string,
+  attachmentId: string,
+) {
+  return adapter().getAttachment(mailbox, emailId, attachmentId);
+}
+
+/** Which of these sent messages carry real attachments (unknown ids are omitted). */
+export function sentAttachmentFlags(ids: string[]) {
+  return adapter().sentAttachmentFlags(ids);
+}
+
+/** Records the attachment flag for a message just sent, so its row needs no lookup. */
+export function noteSentAttachments(id: string, hasAttachments: boolean) {
+  adapter().noteSentAttachments(id, hasAttachments);
 }
 
 export function countUnread() {

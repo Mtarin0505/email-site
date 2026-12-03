@@ -162,9 +162,30 @@
     @apply font-sans;
     -webkit-text-size-adjust: 100%;
   }
+  /* App feel on touch screens: the shell itself never rubber-bands or
+     pull-to-refreshes (panes own their scroll), taps don't flash grey, and
+     double-tap zoom doesn't delay taps on controls. */
+  html,
+  body {
+    overscroll-behavior: none;
+  }
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "ss01", "cv11";
+    -webkit-tap-highlight-color: transparent;
+  }
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  label,
+  summary,
+  [role="button"],
+  [role="tab"],
+  [role="option"],
+  [role="menuitem"] {
+    touch-action: manipulation;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
@@ -180,6 +201,17 @@
 
 @utility safe-bottom {
   padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Bottom bars: 8px, or the home-indicator inset when that is larger. */
+@utility pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+/* Landscape phones with a notch (viewport-fit=cover). */
+@utility safe-x {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 
 @utility scroll-owner {
@@ -209,5 +241,61 @@
 @media (prefers-reduced-motion: reduce) {
   .row-enter {
     animation: none;
+  }
+}
+
+/* Indeterminate top progress bar for pending navigations. */
+@keyframes progress-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@utility progress-slide {
+  animation: progress-slide 900ms ease-in-out infinite;
+}
+
+/* Compose editor (Tiptap). Paragraphs have no margin so Enter starts a new
+   line, as in most mail apps; the sent HTML uses the same spacing
+   (lib/outgoing.ts). */
+@layer components {
+  .rich-editor .ProseMirror {
+    outline: none;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .rich-editor .ProseMirror p {
+    margin: 0;
+  }
+  .rich-editor .ProseMirror ul,
+  .rich-editor .ProseMirror ol {
+    margin: 0.25em 0;
+    padding-left: 1.5em;
+  }
+  .rich-editor .ProseMirror ul {
+    list-style: disc;
+  }
+  .rich-editor .ProseMirror ol {
+    list-style: decimal;
+  }
+  .rich-editor .ProseMirror blockquote {
+    margin: 0.25em 0;
+    padding-left: 0.75em;
+    border-left: 2px solid var(--border);
+    color: var(--muted-foreground);
+  }
+  .rich-editor .ProseMirror a {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .rich-editor .ProseMirror p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    color: var(--muted-foreground);
+    pointer-events: none;
   }
 }

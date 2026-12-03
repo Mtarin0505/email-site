@@ -20,7 +20,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const username = session?.u ?? "admin";
 
   return (
-    <div className="grid h-dvh grid-rows-[minmax(0,1fr)_auto] overflow-hidden bg-background md:grid-cols-[4rem_minmax(0,1fr)] md:grid-rows-1 lg:grid-cols-[var(--sidenav-w)_minmax(0,1fr)]">
+    <div className="safe-x grid h-dvh grid-rows-[minmax(0,1fr)_auto] overflow-hidden bg-background md:grid-cols-[4rem_minmax(0,1fr)] md:grid-rows-1 lg:grid-cols-[var(--sidenav-w)_minmax(0,1fr)]">
       <SideNav
         counts={counts}
         unread={unread}

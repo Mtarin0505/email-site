@@ -1,11 +1,19 @@
-import { PaperclipIcon } from "@phosphor-icons/react/ssr";
+import Link from "next/link";
+import {
+  ArrowBendUpLeftIcon,
+  ArrowBendUpRightIcon,
+  PaperclipIcon,
+} from "@phosphor-icons/react/ssr";
+import { AttachmentList } from "@/components/mail/attachment-list";
 import { InitialsAvatar } from "@/components/mail/initials-avatar";
 import { EmailBody } from "@/components/mail/email-body";
 import { MailActions } from "@/components/mail/mail-actions";
 import { StatusChip } from "@/components/mail/status-chip";
+import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import type { Address, Email, Mailbox } from "@/lib/types";
-import { displayName, formatBytes, formatFullTime } from "@/lib/format";
+import { fileAttachments, resolveCidImages } from "@/lib/attachments";
+import { displayName, formatFullTime } from "@/lib/format";
 
 function AddressList({ label, list }: { label: string; list: Address[] }) {
   if (list.length === 0) return null;
@@ -25,19 +33,26 @@ function AddressList({ label, list }: { label: string; list: Address[] }) {
 }
 
 /**
- * Detail pane. Header is a fixed row; the article owns the scroll.
+ * Detail pane: fixed top bar, scrolling article, and on phones a fixed
+ * Reply / Forward bar at the bottom (the tab bar is hidden on this screen).
  */
 export function MailDetail({ email, mailbox }: { email: Email; mailbox: Mailbox }) {
   const subject = email.subject.trim() || "(no subject)";
   const primary = mailbox === "inbox" ? email.from : (email.to[0] ?? email.from);
+  const files = fileAttachments(email.attachments, Boolean(email.html?.trim()));
+  const html = email.html
+    ? resolveCidImages(email.html, email.attachments, mailbox, email.id)
+    : undefined;
+  const attachmentCount = files.length;
+  const attachmentLabel = `${attachmentCount} attachment${attachmentCount === 1 ? "" : "s"}`;
 
   return (
-    <div className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)]">
+    <div className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200 lg:animate-none!">
       <MailActions email={email} mailbox={mailbox} />
 
       <article className="scroll-owner">
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4 lg:gap-5 lg:p-6">
-          <header className="flex flex-col gap-4">
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 py-4 lg:gap-5 lg:p-6">
+          <header className="flex flex-col gap-4 px-4 lg:px-0">
             <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
               <h2 className="min-w-0 flex-1 text-lg font-medium leading-snug tracking-[-0.01em] text-balance">
                 {subject}
@@ -66,48 +81,55 @@ export function MailDetail({ email, mailbox }: { email: Email; mailbox: Mailbox 
                   <AddressList label="Bcc" list={email.bcc} />
                   <AddressList label="Reply" list={email.replyTo} />
                 </div>
+                {attachmentCount > 0 && (
+                  <a
+                    href="#attachments"
+                    className="-ml-2 inline-flex min-h-11 items-center gap-1.5 self-start rounded-md px-2 text-sm font-medium text-foreground outline-none transition-colors duration-150 ease-out hover:bg-muted active:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 md:min-h-8"
+                  >
+                    <PaperclipIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+                    {attachmentLabel}
+                  </a>
+                )}
               </div>
             </div>
           </header>
 
-          <Separator />
+          <Separator className="mx-4 w-auto! lg:mx-0" />
 
-          <div className="rounded-lg border bg-card p-4 lg:p-6">
-            <EmailBody text={email.text} html={email.html} />
+          <div className="border-y bg-card p-3 sm:mx-4 sm:rounded-lg sm:border sm:p-4 lg:mx-0 lg:p-6">
+            <EmailBody text={email.text} html={html} />
           </div>
 
-          {email.attachments.length > 0 && (
-            <section aria-label="Attachments" className="flex flex-col gap-2">
-              <h3 className="text-[0.6875rem] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
-                {email.attachments.length} attachment
-                {email.attachments.length === 1 ? "" : "s"}
-              </h3>
-              <ul className="flex flex-wrap gap-2">
-                {email.attachments.map((att) => (
-                  <li key={att.id}>
-                    <a
-                      href="#"
-                      className="flex max-w-full items-center gap-2 rounded-md border bg-card px-3 py-2 text-sm outline-none transition-colors duration-150 ease-out hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
-                    >
-                      <PaperclipIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                      <span className="min-w-0 truncate font-mono text-[0.8125rem]">
-                        {att.filename}
-                      </span>
-                      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                        {formatBytes(att.size)}
-                      </span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </section>
+          {attachmentCount > 0 && (
+            <AttachmentList mailbox={mailbox} emailId={email.id} attachments={files} />
           )}
 
-          <p className="font-mono text-[0.6875rem] text-muted-foreground break-all">
+          <p className="px-4 font-mono text-[0.6875rem] text-muted-foreground break-all lg:px-0">
             id {email.id}
           </p>
         </div>
       </article>
+
+      <footer className="pb-safe grid shrink-0 grid-cols-2 gap-2 border-t bg-card px-3 pt-2 lg:hidden">
+        <Button
+          variant="outline"
+          className="h-11 text-[0.9375rem]"
+          render={<Link href={`/compose?reply=${encodeURIComponent(email.id)}`} />}
+          nativeButton={false}
+        >
+          <ArrowBendUpLeftIcon data-icon="inline-start" />
+          Reply
+        </Button>
+        <Button
+          variant="outline"
+          className="h-11 text-[0.9375rem]"
+          render={<Link href={`/compose?forward=${encodeURIComponent(email.id)}`} />}
+          nativeButton={false}
+        >
+          <ArrowBendUpRightIcon data-icon="inline-start" />
+          Forward
+        </Button>
+      </footer>
     </div>
   );
 }

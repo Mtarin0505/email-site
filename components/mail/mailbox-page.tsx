@@ -52,7 +52,7 @@ export async function MailboxPage({ mailbox, query, id }: Props) {
       }
     >
       {email ? (
-        <MailDetail email={email} mailbox={mailbox} />
+        <MailDetail key={email.id} email={email} mailbox={mailbox} />
       ) : (
         <MailEmptyDetail mailbox={mailbox} />
       )}

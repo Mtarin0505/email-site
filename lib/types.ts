@@ -30,6 +30,21 @@ export type Attachment = {
   contentType: string;
   /** bytes */
   size: number;
+  /** Content-ID without angle brackets, when the part has one. */
+  contentId?: string;
+  /**
+   * An inline part (signature logo, pasted image) shown inside the HTML body
+   * rather than offered as a file. Hidden from attachment lists.
+   */
+  inline?: boolean;
+};
+
+/** A short-lived link to an attachment's bytes, resolved server-side. */
+export type AttachmentFile = {
+  filename: string;
+  contentType: string;
+  /** Signed upstream URL. Never sent to the browser. */
+  downloadUrl: string;
 };
 
 export type EmailSummary = {
@@ -43,10 +58,17 @@ export type EmailSummary = {
   createdAt: string;
   status: EmailStatus;
   unread: boolean;
-  hasAttachments: boolean;
+  /**
+   * Whether the message carries real (non-inline) attachments. `null` means
+   * not known yet: Resend's sent-mail list has no attachment data, so Sent
+   * rows are looked up lazily (`components/mail/attachment-flags.tsx`).
+   */
+  hasAttachments: boolean | null;
 };
 
 export type Email = EmailSummary & {
+  /** RFC 5322 Message-ID, used for In-Reply-To / References on replies. */
+  messageId?: string;
   cc: Address[];
   bcc: Address[];
   replyTo: Address[];

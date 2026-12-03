@@ -136,13 +136,13 @@ A quiet paper inbox. Warm bone canvas, white sheets sitting on it, separated by 
 - Variants: delivered, opened, clicked, queued, sent, bounced, complained, failed, received.
 
 ### MailDetail
-- Structure: header (subject H2, sender block with avatar, mono addresses, timestamp, chip), action cluster (reply, forward, delete), body sheet, attachments cluster.
+- Structure: header (subject H2, sender block with avatar, mono addresses, timestamp, chip), action cluster (reply, forward, overflow menu with copy ID; no delete, since the Resend API has none), body sheet, attachments cluster (files only; inline images stay in the body): image thumbnails in a 2/3/4-column grid, other files as mono chips; previewable types open a full-screen lightbox on a black/90 scrim (the one place outside the email iframe that isn't on app tokens, since media reads best on near-black), download-only types show a download icon, risky ones a caution icon.
 - States: default, loading (skeleton), empty ("Select a message" on desktop only).
 - Layout: `stack`; body uses `content-limiter` (max 72ch) and `overflow-wrap: anywhere`.
 
 ### ComposeForm
-- Structure: `FieldGroup` of To / Cc / Bcc / From / Subject / Body inside a sheet; footer cluster with Send (primary) and Discard.
-- States: default, focus, invalid (`data-invalid` + inline message), sending (spinner + disabled), sent (toast).
+- Structure: `FieldGroup` of From / To / Cc / Bcc / Subject, then a rich-text body (toolbar of 44px icon toggles on phones, 32px on desktop: bold, italic, underline, strike, link, lists, quote, clear; strike and clear are desktop-only so the phone toolbar fits 390px without scrolling), then the collapsible original message for replies and forwards, then the attachments row (mono filename chips with size and a remove button, "Attach files", "X MB of 25 MB"). Send (primary) and Discard sit in the top bar.
+- States: default, focus, invalid (`data-invalid` + inline message), drag-over (dashed ring overlay, opacity only), sending (spinner + disabled), sent (toast).
 - Accessibility: visible labels, errors adjacent to field.
 
 ### LoginCard
@@ -181,5 +181,4 @@ Strategy: borders-only with tonal shift. Canvas #F7F6F3 under white sheets, `1px
 
 | Item | Location | Why accepted | Owner / Exit |
 |------|----------|--------------|--------------|
-| Mock data instead of live Resend API | `lib/data/*` | Design phase first, per brief | Replace with Resend client in the next phase |
 | Single shared admin login from `.env` | `proxy.ts`, `lib/auth.ts` | Requested by user for now | Move to proper user store later |

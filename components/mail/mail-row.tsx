@@ -3,8 +3,11 @@
 import Link from "next/link";
 import { PaperclipIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
+import { PendingDetail } from "@/components/app/pending-indicator";
+import { useHasAttachments } from "@/components/mail/attachment-flags";
 import { InitialsAvatar } from "@/components/mail/initials-avatar";
 import { StatusChip } from "@/components/mail/status-chip";
+import { rememberListOrigin } from "@/lib/list-origin";
 import type { EmailSummary, Mailbox } from "@/lib/types";
 import { displayName } from "@/lib/format";
 
@@ -30,6 +33,7 @@ export function MailRow({ email, mailbox, time, index, selected, query }: Props)
       ? displayName(counterpart)
       : `To: ${email.to.map(displayName).join(", ")}`;
   const subject = email.subject.trim() || "(no subject)";
+  const hasAttachments = useHasAttachments(email.id, email.hasAttachments);
 
   return (
     <li
@@ -38,6 +42,7 @@ export function MailRow({ email, mailbox, time, index, selected, query }: Props)
     >
       <Link
         href={href}
+        onClick={() => rememberListOrigin(href)}
         aria-current={selected ? "page" : undefined}
         className={cn(
           "relative flex items-start gap-3 px-4 py-3 outline-none transition-colors duration-150 ease-out lg:px-5",
@@ -79,7 +84,7 @@ export function MailRow({ email, mailbox, time, index, selected, query }: Props)
             >
               {subject}
             </span>
-            {email.hasAttachments && (
+            {hasAttachments && (
               <PaperclipIcon
                 className="size-3.5 shrink-0 text-muted-foreground"
                 aria-label="Has attachment"
@@ -101,6 +106,7 @@ export function MailRow({ email, mailbox, time, index, selected, query }: Props)
         </span>
 
         {email.unread && <span className="sr-only">Unread</span>}
+        <PendingDetail />
       </Link>
     </li>
   );
